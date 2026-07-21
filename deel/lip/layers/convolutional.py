@@ -1,25 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module extends original keras layers, in order to add k lipschitz constraint via
-reparametrization. Currently, are implemented:
-* Dense layer:
-    as SpectralDense (and as FrobeniusDense when the layer has a single
-    output)
-* Conv2D layer:
-    as SpectralConv2D (and as FrobeniusConv2D when the layer has a single
-    output)
-* AveragePooling:
-    as ScaledAveragePooling
-* GlobalAveragePooling2D:
-    as ScaledGlobalAveragePooling2D
-By default the layers are 1 Lipschitz almost everywhere, which is efficient for
-wasserstein distance estimation. However for other problems (such as adversarial
-robustness) the user may want to use layers that are at most 1 lipschitz, this can
-be done by setting the param `eps_bjorck=None`.
-"""
 
 import numpy as np
 import tensorflow as tf
@@ -44,7 +22,6 @@ from .base_layer import Condensable, LipschitzLayer
 try:
     from keras.utils import conv_utils  # in Keras for TF >= 2.6
 except ImportError:
-    # conv_utils in tf.python for TF <= 2.5 and TF >= 2.13
     from tensorflow.python.keras.utils import conv_utils
 
 
@@ -225,35 +202,7 @@ class SpectralConv2D(Conv2D, LipschitzLayer, Condensable):
         )
 
     def call(self, x, training=True):
-        if training:
-            wbar, u, sigma = reshaped_kernel_orthogonalization(
-                self.kernel,
-                self.u,
-                self._get_coef(),
-                self.eps_spectral,
-                self.eps_bjorck,
-                self.beta_bjorck,
-                self.maxiter_spectral,
-                self.maxiter_bjorck,
-            )
-            self.wbar.assign(wbar)
-            self.u.assign(u)
-            self.sig.assign(sigma)
-        else:
-            wbar = self.wbar
-        outputs = K.conv2d(
-            x,
-            wbar,
-            strides=self.strides,
-            padding=self.padding,
-            data_format=self.data_format,
-            dilation_rate=self.dilation_rate,
-        )
-        if self.use_bias:
-            outputs = K.bias_add(outputs, self.bias, data_format=self.data_format)
-        if self.activation is not None:
-            return self.activation(outputs)
-        return outputs
+        pass
 
     def get_config(self):
         config = {
@@ -464,98 +413,7 @@ class SpectralConv2DTranspose(Conv2DTranspose, LipschitzLayer, Condensable):
         )
 
     def call(self, inputs, training=True):
-        if training:
-            kernel_reshaped = tf.transpose(self.kernel, [0, 1, 3, 2])
-            wbar, u, sigma = reshaped_kernel_orthogonalization(
-                kernel_reshaped,
-                self.u,
-                self._get_coef(),
-                self.eps_spectral,
-                self.eps_bjorck,
-                self.beta_bjorck,
-                self.maxiter_spectral,
-                self.maxiter_bjorck,
-            )
-            wbar = tf.transpose(wbar, [0, 1, 3, 2])
-            self.wbar.assign(wbar)
-            self.u.assign(u)
-            self.sig.assign(sigma)
-        else:
-            wbar = self.wbar
-
-        # Apply conv2D_transpose operation on constrained weights
-        # (code from TF/Keras 2.9.1)
-        inputs_shape = tf.shape(inputs)
-        batch_size = inputs_shape[0]
-        if self.data_format == "channels_first":
-            h_axis, w_axis = 2, 3
-        else:
-            h_axis, w_axis = 1, 2
-
-        height, width = None, None
-        if inputs.shape.rank is not None:
-            dims = inputs.shape.as_list()
-            height = dims[h_axis]
-            width = dims[w_axis]
-        height = height if height is not None else inputs_shape[h_axis]
-        width = width if width is not None else inputs_shape[w_axis]
-
-        kernel_h, kernel_w = self.kernel_size
-        stride_h, stride_w = self.strides
-
-        if self.output_padding is None:
-            out_pad_h = out_pad_w = None
-        else:
-            out_pad_h, out_pad_w = self.output_padding
-
-        # Infer the dynamic output shape:
-        out_height = conv_utils.deconv_output_length(
-            height,
-            kernel_h,
-            padding=self.padding,
-            output_padding=out_pad_h,
-            stride=stride_h,
-            dilation=self.dilation_rate[0],
-        )
-        out_width = conv_utils.deconv_output_length(
-            width,
-            kernel_w,
-            padding=self.padding,
-            output_padding=out_pad_w,
-            stride=stride_w,
-            dilation=self.dilation_rate[1],
-        )
-        if self.data_format == "channels_first":
-            output_shape = (batch_size, self.filters, out_height, out_width)
-        else:
-            output_shape = (batch_size, out_height, out_width, self.filters)
-        output_shape_tensor = tf.stack(output_shape)
-
-        outputs = K.conv2d_transpose(
-            inputs,
-            wbar,
-            output_shape_tensor,
-            strides=self.strides,
-            padding=self.padding,
-            data_format=self.data_format,
-            dilation_rate=self.dilation_rate,
-        )
-
-        if not tf.executing_eagerly():
-            # Infer the static output shape:
-            out_shape = self.compute_output_shape(inputs.shape)
-            outputs.set_shape(out_shape)
-
-        if self.use_bias:
-            outputs = tf.nn.bias_add(
-                outputs,
-                self.bias,
-                data_format=conv_utils.convert_data_format(self.data_format, ndim=4),
-            )
-
-        if self.activation is not None:
-            return self.activation(outputs)
-        return outputs
+        pass
 
     def get_config(self):
         config = {
@@ -605,9 +463,6 @@ class SpectralConv2DTranspose(Conv2DTranspose, LipschitzLayer, Condensable):
 
 @register_keras_serializable("deel-lip", "FrobeniusConv2D")
 class FrobeniusConv2D(Conv2D, LipschitzLayer, Condensable):
-    """
-    Same as SpectralConv2D but in the case of a single output.
-    """
 
     def __init__(
         self,
@@ -677,24 +532,7 @@ class FrobeniusConv2D(Conv2D, LipschitzLayer, Condensable):
         )
 
     def call(self, x, training=True):
-        if training:
-            wbar = (self.kernel / tf.norm(self.kernel)) * self._get_coef()
-            self.wbar.assign(wbar)
-        else:
-            wbar = self.wbar
-        outputs = K.conv2d(
-            x,
-            wbar,
-            strides=self.strides,
-            padding=self.padding,
-            data_format=self.data_format,
-            dilation_rate=self.dilation_rate,
-        )
-        if self.use_bias:
-            outputs = K.bias_add(outputs, self.bias, data_format=self.data_format)
-        if self.activation is not None:
-            return self.activation(outputs)
-        return outputs
+        pass
 
     def get_config(self):
         config = {
@@ -709,5 +547,4 @@ class FrobeniusConv2D(Conv2D, LipschitzLayer, Condensable):
 
     def vanilla_export(self):
         self._kwargs["name"] = self.name
-        # call the condense function from SpectralDense as if it was from this class
         return SpectralConv2D.vanilla_export(self)

@@ -1,11 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module contains extra constraint objects. These object can be added as params to
-regular layers.
-"""
 import tensorflow as tf
 from tensorflow.keras import backend as K
 from tensorflow.keras.constraints import Constraint
@@ -58,7 +50,6 @@ class AutoWeightClipConstraint(Constraint):
 
 @register_keras_serializable("deel-lip", "FrobeniusConstraint")
 class FrobeniusConstraint(Constraint):
-    # todo: duplicate of keras/constraints/UnitNorm ?
 
     def __init__(self, eps=1e-7):
         """

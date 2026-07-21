@@ -1,12 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module contains extra activation functions which respect the Lipschitz constant.
-It can be added as a layer, or it can be used in the "activation" params for other
-layers.
-"""
 import math
 import tensorflow as tf
 from tensorflow.keras import backend as K
@@ -59,12 +50,7 @@ class MaxMin(Layer, LipschitzLayer):
         return 1.0
 
     def call(self, x):
-        return (
-            K.concatenate(
-                (K.relu(x, alpha=0), K.relu(-x, alpha=0)), axis=self.channel_axis
-            )
-            * self._get_coef()
-        )
+        pass
 
     def get_config(self):
         config = {
@@ -75,9 +61,7 @@ class MaxMin(Layer, LipschitzLayer):
         return dict(list(base_config.items()) + list(config.items()))
 
     def compute_output_shape(self, input_shape):
-        new_shape = input_shape
-        new_shape[self.channel_axis] = 2 * new_shape[self.channel_axis]
-        return new_shape
+        pass
 
 
 @register_keras_serializable("deel-lip", "GroupSort")
@@ -134,16 +118,7 @@ class GroupSort(Layer, LipschitzLayer):
 
     @tf.function
     def call(self, x):
-        fv = tf.reshape(x, self.flat_shape)
-        if self.n == 2:
-            b, c = tf.split(fv, 2, -1)
-            newv = tf.concat([tf.minimum(b, c), tf.maximum(b, c)], axis=-1)
-            newv = tf.reshape(newv, self.out_shape)
-            return newv * self._get_coef()
-
-        newv = tf.sort(fv)
-        newv = tf.reshape(newv, self.out_shape)
-        return newv * self._get_coef()
+        pass
 
     def get_config(self):
         config = {
@@ -155,7 +130,7 @@ class GroupSort(Layer, LipschitzLayer):
         return dict(list(base_config.items()) + list(config.items()))
 
     def compute_output_shape(self, input_shape):
-        return input_shape
+        pass
 
 
 @register_keras_serializable("deel-lip", "GroupSort2")
@@ -198,15 +173,7 @@ class FullSort(GroupSort):
 
 @register_keras_serializable("deel-lip", "PReLUlip")
 def PReLUlip(k_coef_lip=1.0):
-    """
-    PreLu activation, with Lipschitz constraint.
-
-    Args:
-        k_coef_lip (float): lipschitz coefficient to be enforced
-    """
-    return PReLU(
-        alpha_constraint=MinMaxNorm(min_value=-k_coef_lip, max_value=k_coef_lip)
-    )
+    pass
 
 
 @register_keras_serializable("deel-lip", "Householder")
@@ -266,21 +233,7 @@ class Householder(Layer, LipschitzLayer):
         return 1.0
 
     def call(self, x):
-        z1, z2 = tf.split(x, 2, axis=-1)
-
-        # selector > 0 if point (z1, z2) is on one side of reflection line, else < 0.
-        # Reflection line is defined by angle theta/2.
-        selector = (z1 * tf.sin(0.5 * self.theta)) - (z2 * tf.cos(0.5 * self.theta))
-
-        cos_theta = tf.cos(self.theta)
-        sin_theta = tf.sin(self.theta)
-        reflected_z1 = z1 * cos_theta + z2 * sin_theta
-        reflected_z2 = z1 * sin_theta - z2 * cos_theta
-
-        a = tf.where(selector <= 0, z1, reflected_z1)
-        b = tf.where(selector <= 0, z2, reflected_z2)
-
-        return tf.concat([a, b], axis=-1)
+        pass
 
     def get_config(self):
         config = {

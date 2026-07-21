@@ -1,10 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-Contains utility functions.
-"""
 from typing import Generator, Tuple, Any
 import numpy as np
 import tensorflow as tf
@@ -18,26 +11,7 @@ def evaluate_lip_const_gen(
     eps=1e-4,
     seed=None,
 ):
-    """
-    Evaluate the Lipschitz constant of a model, with the naive method.
-    Please note that the estimation of the lipschitz constant is done locally around
-    input sample. This may not correctly estimate the behaviour in the whole domain.
-    The computation might also be inaccurate in high dimensional space.
-
-    This is the generator version of evaluate_lip_const.
-
-    Args:
-        model: built keras model used to make predictions
-        generator: used to select datapoints where to compute the lipschitz constant
-        eps (float): magnitude of noise to add to input in order to compute the constant
-        seed (int): seed used when generating the noise ( can be set to None )
-
-    Returns:
-        float: the empirically evaluated lipschitz constant.
-
-    """
-    x, _ = generator.send(None)
-    return evaluate_lip_const(model, x, eps, seed=seed)
+    pass
 
 
 def evaluate_lip_const(model: Model, x, eps=1e-4, seed=None):
@@ -58,8 +32,6 @@ def evaluate_lip_const(model: Model, x, eps=1e-4, seed=None):
 
     """
     y_pred = model.predict(x)
-    # x = np.repeat(x, 100, 0)
-    # y_pred = np.repeat(y_pred, 100, 0)
     x_var = x + K.random_uniform(
         shape=x.shape, minval=eps * 0.25, maxval=eps, seed=seed
     )
@@ -141,6 +113,4 @@ def process_labels_for_multi_gpu(labels):
 
     pos = labels / (counts + eps)
     neg = (1 - labels) / (batch_size - counts + eps)
-    # Since element-wise KR terms are averaged by loss reduction later on, it is needed
-    # to multiply by batch_size here.
     return batch_size * (pos - neg)

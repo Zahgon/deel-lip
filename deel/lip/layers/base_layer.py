@@ -1,38 +1,8 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module extends original keras layers, in order to add k lipschitz constraint via
-reparametrization. Currently, are implemented:
-* Dense layer:
-    as SpectralDense (and as FrobeniusDense when the layer has a single
-    output)
-* Conv2D layer:
-    as SpectralConv2D (and as FrobeniusConv2D when the layer has a single
-    output)
-* AveragePooling:
-    as ScaledAveragePooling
-* GlobalAveragePooling2D:
-    as ScaledGlobalAveragePooling2D
-By default the layers are 1 Lipschitz almost everywhere, which is efficient for
-wasserstein distance estimation. However for other problems (such as adversarial
-robustness) the user may want to use layers that are at most 1 lipschitz, this can
-be done by setting the param `eps_bjorck=None`.
-"""
 
 import abc
 
 
 class LipschitzLayer(abc.ABC):
-    """
-    This class allows to set Lipschitz factor of a layer. Lipschitz layer must inherit
-    this class to allow user to set the Lipschitz factor.
-    Warning:
-         This class only regroups useful functions when developing new Lipschitz layers.
-         But it does not ensure any property about the layer. This means that
-         inheriting from this class won't ensure anything about the Lipschitz constant.
-    """
 
     k_coef_lip = 1.0
     """variable used to store the lipschitz factor"""
@@ -43,14 +13,7 @@ class LipschitzLayer(abc.ABC):
     """
 
     def set_klip_factor(self, klip_factor):
-        """
-        Allow to set the Lipschitz factor of a layer.
-        Args:
-            klip_factor (float): the Lipschitz factor the user want to ensure.
-        Returns:
-            None
-        """
-        self.k_coef_lip = klip_factor
+        pass
 
     @abc.abstractmethod
     def _compute_lip_coef(self, input_shape=None):
@@ -87,14 +50,6 @@ class LipschitzLayer(abc.ABC):
 
 
 class Condensable(abc.ABC):
-    """
-    Some Layers don't optimize directly the kernel, this means that the kernel stored
-    in the layer is not the kernel used to make predictions (called W_bar), To address
-    this, these layers can implement the condense() function that make self.kernel equal
-    to W_bar.
-    This operation also allows to turn the Lipschitz layer to its keras equivalent e.g.
-    The Dense layer that have the same predictions as the trained SpectralDense.
-    """
 
     @abc.abstractmethod
     def condense(self):

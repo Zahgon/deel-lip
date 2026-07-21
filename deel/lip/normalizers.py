@@ -1,11 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module contains computation function, for Bjorck and spectral
-normalization. This is done for internal use only.
-"""
 import tensorflow as tf
 from tensorflow.keras import backend as K
 
@@ -21,45 +13,15 @@ STOP_GRAD_SPECTRAL = True
 
 
 def set_swap_memory(value: bool):
-    """
-    Set the global SWAP_MEMORY to values. This function must be called before
-    constructing the model (first call of `reshaped_kernel_orthogonalization`) in
-    order to be accounted.
-
-    Args:
-        value: boolean that will be used as the swap_memory parameter in while loops
-            in spectral and bjorck algorithms.
-
-    """
-    global SWAP_MEMORY
-    SWAP_MEMORY = value
+    pass
 
 
 def set_stop_grad_spectral(value: bool):
-    """
-    Set the global STOP_GRAD_SPECTRAL to values. This function must be called before
-    constructing the model (first call of `reshaped_kernel_orthogonalization`) in
-    order to be accounted.
-
-    Args:
-        value: boolean, when set to True, disable back-propagation through the power
-            iteration algorithm. The back-propagation will account how updates affects
-            the maximum singular value but not how it affects the largest singular
-            vector. When set to False, back-propagate through the while loop.
-
-    """
-    global STOP_GRAD_SPECTRAL
-    STOP_GRAD_SPECTRAL = value
+    pass
 
 
 def _check_RKO_params(eps_spectral, eps_bjorck, beta_bjorck):
-    """Assert that the RKO hyper-parameters are supported values."""
-    if eps_spectral <= 0:
-        raise ValueError("eps_spectral has to be > 0")
-    if (eps_bjorck is not None) and (eps_bjorck <= 0.0):
-        raise ValueError("eps_bjorck must be > 0")
-    if (beta_bjorck is not None) and not (0.0 < beta_bjorck <= 0.5):
-        raise ValueError("beta_bjorck must be in ]0, 0.5]")
+    pass
 
 
 def reshaped_kernel_orthogonalization(
@@ -94,7 +56,6 @@ def reshaped_kernel_orthogonalization(
 
     """
     W_shape = kernel.shape
-    # Flatten the Tensor
     W_reshaped = tf.reshape(kernel, [-1, W_shape[-1]])
     W_bar, u, sigma = spectral_normalization(
         W_reshaped, u, eps=eps_spectral, maxiter=maxiter_spectral
@@ -132,21 +93,14 @@ def bjorck_normalization(
         tf.Tensor: the orthonormal weights
 
     """
-    # create a fake old_w that does'nt pass the loop condition
-    # it won't affect computation as the first action done in the loop overwrite it.
     old_w = 10 * w
-    # define the loop condition
 
     def cond(w, old_w):
-        return tf.linalg.norm(w - old_w) >= eps
+        pass
 
-    # define the loop body
     def body(w, old_w):
-        old_w = w
-        w = (1 + beta) * w - beta * _wwtw(w)
-        return w, old_w
+        pass
 
-    # apply the loop
     w, old_w = tf.while_loop(
         cond,
         body,
@@ -185,26 +139,15 @@ def _power_iteration(
         tf.Tensor: the maximum singular vector.
     """
 
-    # Prepare while loop variables
     u = tf.math.l2_normalize(u, axis=axis)
-    # create a fake old_w that doesn't pass the loop condition, it will be overwritten
     old_u = u + 2 * eps
 
-    # Loop body
     def body(u, old_u):
-        old_u = u
-        v = linear_operator(u)
-        u = adjoint_operator(v)
+        pass
 
-        u = tf.math.l2_normalize(u, axis=axis)
-
-        return u, old_u
-
-    # Loop stopping condition
     def cond(u, old_u):
-        return tf.linalg.norm(u - old_u) >= eps
+        pass
 
-    # Run the while loop
     u, _ = tf.while_loop(
         cond,
         body,
@@ -213,7 +156,6 @@ def _power_iteration(
         swap_memory=SWAP_MEMORY,
     )
 
-    # Prevent gradient to back-propagate into the while loop
     if STOP_GRAD_SPECTRAL:
         u = tf.stop_gradient(u)
 
@@ -248,16 +190,10 @@ def spectral_normalization(
         return u @ tf.transpose(kernel)
 
     def adjoint_op(v):
-        return v @ kernel
+        pass
 
     u = _power_iteration(linear_op, adjoint_op, u, eps, maxiter)
 
-    # Compute the largest singular value and the normalized kernel.
-    # We assume that in the worst case we converged to sigma + eps (as u and v are
-    # normalized after each iteration)
-    # In order to be sure that operator norm of normalized kernel is strictly less than
-    # one we use sigma + eps, which ensures stability of Björck algorithm even when
-    # beta=0.5
     sigma = tf.reshape(tf.norm(linear_op(u)), (1, 1))
     normalized_kernel = kernel / (sigma + eps)
     return normalized_kernel, u, sigma
@@ -283,11 +219,8 @@ def get_conv_operators(kernel, u_shape, stride=1.0, conv_first=True, pad_func=No
     """
 
     def identity(x):
-        return x
+        pass
 
-    # If pad_func is None, standard convolution with SAME padding
-    # Else, pad_func padding function (externally defined)
-    #       + standard convolution with VALID padding.
     if pad_func is None:
         pad_type = "SAME"
         _pad_func = identity
@@ -313,7 +246,7 @@ def get_conv_operators(kernel, u_shape, stride=1.0, conv_first=True, pad_func=No
             return _conv(u, kernel, stride)
 
         def adjoint_op(v):
-            return _conv_transpose(v, kernel, u_shape, stride)
+            pass
 
     else:
         v_shape = (
@@ -326,7 +259,7 @@ def get_conv_operators(kernel, u_shape, stride=1.0, conv_first=True, pad_func=No
             return _conv_transpose(u, kernel, v_shape, stride)
 
         def adjoint_op(v):
-            return _conv(v, kernel, stride)
+            pass
 
     return linear_op, adjoint_op
 
@@ -367,7 +300,6 @@ def spectral_normalization_conv(
     u = tf.math.l2_normalize(u) + tf.random.uniform(u.shape, minval=-eps, maxval=eps)
     u = _power_iteration(linear_op, adjoint_op, u, eps, maxiter)
 
-    # Compute the largest singular value and the normalized kernel
     sigma = tf.norm(linear_op(u))
     normalized_kernel = kernel / (sigma + eps)
     return normalized_kernel, u, sigma

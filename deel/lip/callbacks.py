@@ -1,10 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module contains callbacks that can be added to keras training process.
-"""
 import os
 from typing import Optional, Dict, Iterable
 
@@ -34,19 +27,13 @@ class CondenseCallback(Callback):
         self.on_batch = on_batch
 
     def _condense_model(self):
-        for layer in self.model.layers:
-            if isinstance(layer, Condensable) or hasattr(layer, "condense"):
-                layer.condense()
+        pass
 
     def on_train_batch_end(self, batch: int, logs: Optional[Dict[str, float]] = None):
-        if self.on_batch:
-            self._condense_model()
-        super(CondenseCallback, self).on_train_batch_end(batch, logs)
+        pass
 
     def on_epoch_end(self, epoch: int, logs: Optional[Dict[str, float]] = None):
-        if self.on_epoch:
-            self._condense_model()
-        super(CondenseCallback, self).on_epoch_end(epoch, logs)
+        pass
 
     def get_config(self):
         config = {"on_epoch": self.on_epoch, "on_batch": self.on_batch}
@@ -101,62 +88,13 @@ class MonitorCallback(Callback):
         super().__init__()
 
     def _monitor(self, step):
-        step = self.params["steps"] * self.epochs + step
-        for layer_name in self.monitored_layers:
-            layer = self.model.get_layer(layer_name)
-            if (
-                (self.target == "kernel")
-                and (self.what == "max")
-                and hasattr(layer, "sig")
-            ):
-                sig = layer.sig[0, 0]
-            elif hasattr(layer, self.target):
-                kernel = getattr(layer, self.target)
-                w_shape = kernel.shape.as_list()
-                sigmas = tf.linalg.svd(
-                    tf.keras.backend.reshape(kernel, [-1, w_shape[-1]]),
-                    full_matrices=False,
-                    compute_uv=False,
-                ).numpy()
-                sig = sigmas[0]
-            else:
-                raise RuntimeWarning(
-                    f"[MonitorCallback] layer {layer_name} has no "
-                    f"attribute {self.target}"
-                )
-                return
-            if self.what == "max":
-                with self.file_writer.as_default():
-                    result = tf.summary.scalar(
-                        f"{layer_name}_{self.target}_sigmas", sig, step=step
-                    )
-            else:
-                with self.file_writer.as_default():
-                    result = tf.summary.histogram(
-                        f"{layer_name}_{self.target}_sigmas",
-                        sigmas,
-                        step=step,
-                        buckets=None,
-                        description=(
-                            f"distribution of singular values for layer "
-                            f"{layer_name}"
-                        ),
-                    )
-            if not result:
-                raise RuntimeWarning(
-                    "[MonitorCallback] unable to find filewriter, no logs were written,"
-                )
+        pass
 
     def on_train_batch_end(self, batch, logs=None):
-        if self.on_batch:
-            self._monitor(batch)
-        super(MonitorCallback, self).on_train_batch_end(batch, logs)
+        pass
 
     def on_epoch_end(self, epoch, logs=None):
-        self.epochs += 1
-        if self.on_epoch:
-            self._monitor(epoch)
-        super(MonitorCallback, self).on_epoch_end(epoch, logs)
+        pass
 
     def get_config(self):
         config = {
@@ -187,10 +125,7 @@ class LossParamScheduler(Callback):
         self.param_name = param_name
 
     def on_train_batch_begin(self, batch: int, logs=None):
-        new_value = np.interp(self.step, self.xp, self.fp)
-        self.model.loss.__getattribute__(self.param_name).assign(new_value)
-        self.step += 1
-        super(LossParamScheduler, self).on_train_batch_end(batch, logs)
+        pass
 
     def get_config(self):
         return {
@@ -214,14 +149,7 @@ class LossParamLog(Callback):
         self.rate = rate
 
     def on_epoch_end(self, epoch: int, logs=None):
-        if epoch % self.rate == 0:
-            tf.print(
-                "\n",
-                self.model.loss.name,
-                self.param_name,
-                self.model.loss.__getattribute__(self.param_name),
-            )
-        super(LossParamLog, self).on_train_batch_end(epoch, logs)
+        pass
 
     def get_config(self):
         return {

@@ -1,13 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module contains metrics applicable in provable robustness. See
-[https://arxiv.org/abs/2006.06520](https://arxiv.org/abs/2006.06520)
-and [https://arxiv.org/abs/2108.04062](https://arxiv.org/abs/2108.04062) for more
-information.
-"""
 import math
 import tensorflow as tf
 from tensorflow.keras.losses import Loss
@@ -16,51 +6,11 @@ from tensorflow.keras.utils import register_keras_serializable
 
 
 def _delta_multiclass(y_true, y_pred):
-    r"""
-    Compute the non-normalized provable robustness factor in multiclass setup (need
-    to be adjusted with
-    lipschitz constant.
-
-    $$
-    \Delta(x) = f_l(x) - \max_{i \neq l} f_i(x)
-    $$
-
-    Args:
-        y_true: true labels must be in {1,0} or in {1,-1} (no label smoothing allowed)
-        y_pred: network predictions
-
-    Returns: non-normalized provable robustness factor
-
-    """
-    ynl_shape = (-1, tf.shape(y_pred)[-1] - 1)
-    yl = tf.boolean_mask(y_pred, y_true > 0)
-    ynl = tf.reshape(
-        tf.boolean_mask(y_pred, y_true <= 0),
-        ynl_shape,
-    )
-    delta = yl - tf.reduce_max(ynl, axis=-1)
-    return delta
+    pass
 
 
 def _delta_binary(y_true, y_pred):
-    r"""
-    Compute the non-normalized provable robustness factor in binary setup (need to be
-    adjusted with
-    lipschitz constant).
-
-    $$
-    \Delta(x) = f(x) \text{ if } l=1, -f(x) \text{ otherwise}
-    $$
-
-    Args:
-        y_true: true labels must be in {1,0} or in {1,-1} (no label smoothing allowed)
-        y_pred: network predictions
-
-    Returns: non-normalized provable robustness factor
-
-    """
-    y_true = tf.sign(tf.cast(y_true, y_pred.dtype) - 1e-3)
-    return tf.multiply(y_true, y_pred)
+    pass
 
 
 @register_keras_serializable("deel-lip", "CategoricalProvableRobustAccuracy")
@@ -98,11 +48,7 @@ class CategoricalProvableRobustAccuracy(Loss):
 
     @tf.function
     def call(self, y_true, y_pred):
-        return tf.cast(
-            (_delta_multiclass(y_true, y_pred) / self.certificate_factor)
-            > self.epsilon,
-            y_pred.dtype,
-        )
+        pass
 
     def get_config(self):
         config = {
@@ -140,10 +86,7 @@ class BinaryProvableRobustAccuracy(Loss):
 
     @tf.function
     def call(self, y_true, y_pred):
-        return tf.cast(
-            (_delta_binary(y_true, y_pred) / self.lip_const) > self.epsilon,
-            y_pred.dtype,
-        )
+        pass
 
     def get_config(self):
         config = {
@@ -218,10 +161,7 @@ class CategoricalProvableAvgRobustness(Loss):
 
     @tf.function
     def call(self, y_true, y_pred):
-        return (
-            self.delta_correction(_delta_multiclass(y_true, y_pred))
-            / self.certificate_factor
-        )
+        pass
 
     def get_config(self):
         config = {
@@ -286,7 +226,7 @@ class BinaryProvableAvgRobustness(Loss):
 
     @tf.function
     def call(self, y_true, y_pred):
-        return self.delta_correction(_delta_binary(y_true, y_pred)) / self.lip_const
+        pass
 
     def get_config(self):
         config = {

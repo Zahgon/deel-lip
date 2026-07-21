@@ -1,25 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module extends original keras layers, in order to add k lipschitz constraint via
-reparametrization. Currently, are implemented:
-* Dense layer:
-    as SpectralDense (and as FrobeniusDense when the layer has a single
-    output)
-* Conv2D layer:
-    as SpectralConv2D (and as FrobeniusConv2D when the layer has a single
-    output)
-* AveragePooling:
-    as ScaledAveragePooling
-* GlobalAveragePooling2D:
-    as ScaledGlobalAveragePooling2D
-By default the layers are 1 Lipschitz almost everywhere, which is efficient for
-wasserstein distance estimation. However for other problems (such as adversarial
-robustness) the user may want to use layers that are at most 1 lipschitz, this can
-be done by setting the param `eps_bjorck=None`.
-"""
 
 import tensorflow as tf
 from tensorflow.keras.initializers import RandomNormal
@@ -156,28 +134,7 @@ class SpectralDense(Dense, LipschitzLayer, Condensable):
 
     @tf.function
     def call(self, x, training=True):
-        if training:
-            wbar, u, sigma = reshaped_kernel_orthogonalization(
-                self.kernel,
-                self.u,
-                self._get_coef(),
-                self.eps_spectral,
-                self.eps_bjorck,
-                self.beta_bjorck,
-                self.maxiter_spectral,
-                self.maxiter_bjorck,
-            )
-            self.wbar.assign(wbar)
-            self.u.assign(u)
-            self.sig.assign(sigma)
-        else:
-            wbar = self.wbar
-        outputs = tf.matmul(x, wbar)
-        if self.use_bias:
-            outputs = tf.nn.bias_add(outputs, self.bias)
-        if self.activation is not None:
-            outputs = self.activation(outputs)
-        return outputs
+        pass
 
     def get_config(self):
         config = {
@@ -225,16 +182,6 @@ class SpectralDense(Dense, LipschitzLayer, Condensable):
 
 @register_keras_serializable("deel-lip", "FrobeniusDense")
 class FrobeniusDense(Dense, LipschitzLayer, Condensable):
-    """
-    Identical and faster than a SpectralDense in the case of a single output. In the
-    multi-neurons setting, this layer can be used:
-    - as a classical Frobenius Dense normalization (disjoint_neurons=False)
-    - as a stacking of 1 lipschitz independent neurons (each output is 1-lipschitz,
-    but the no orthogonality is enforced between outputs )  (disjoint_neurons=True).
-
-    Warning :
-        default is disjoint_neurons = True
-    """
 
     def __init__(
         self,
@@ -283,21 +230,7 @@ class FrobeniusDense(Dense, LipschitzLayer, Condensable):
         return 1.0
 
     def call(self, x, training=True):
-        if training:
-            wbar = (
-                self.kernel
-                / tf.norm(self.kernel, axis=self.axis_norm)
-                * self._get_coef()
-            )
-            self.wbar.assign(wbar)
-        else:
-            wbar = self.wbar
-        outputs = tf.matmul(x, wbar)
-        if self.use_bias:
-            outputs = tf.nn.bias_add(outputs, self.bias)
-        if self.activation is not None:
-            return self.activation(outputs)
-        return outputs
+        pass
 
     def get_config(self):
         config = {

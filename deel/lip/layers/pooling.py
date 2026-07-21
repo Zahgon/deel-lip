@@ -1,25 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module extends original keras layers, in order to add k lipschitz constraint via
-reparametrization. Currently, are implemented:
-* Dense layer:
-    as SpectralDense (and as FrobeniusDense when the layer has a single
-    output)
-* Conv2D layer:
-    as SpectralConv2D (and as FrobeniusConv2D when the layer has a single
-    output)
-* AveragePooling:
-    as ScaledAveragePooling
-* GlobalAveragePooling2D:
-    as ScaledGlobalAveragePooling2D
-By default the layers are 1 Lipschitz almost everywhere, which is efficient for
-wasserstein distance estimation. However for other problems (such as adversarial
-robustness) the user may want to use layers that are at most 1 lipschitz, this can
-be done by setting the param `eps_bjorck=None`.
-"""
 
 import numpy as np
 import tensorflow as tf
@@ -103,7 +81,7 @@ class ScaledAveragePooling2D(keraslayers.AveragePooling2D, LipschitzLayer):
         return np.sqrt(np.prod(np.asarray(self.pool_size)))
 
     def call(self, x):
-        return super(keraslayers.AveragePooling2D, self).call(x) * self._get_coef()
+        pass
 
     def get_config(self):
         config = {
@@ -195,24 +173,10 @@ class ScaledL2NormPooling2D(keraslayers.AveragePooling2D, LipschitzLayer):
 
     @staticmethod
     def _sqrt(eps_grad_sqrt):
-        @tf.custom_gradient
-        def sqrt_op(x):
-            sqrtx = tf.sqrt(x)
-
-            def grad(dy):
-                return dy / (2 * (sqrtx + eps_grad_sqrt))
-
-            return sqrtx, grad
-
-        return sqrt_op
+        pass
 
     def call(self, x):
-        return (
-            ScaledL2NormPooling2D._sqrt(self.eps_grad_sqrt)(
-                super(ScaledL2NormPooling2D, self).call(tf.square(x))
-            )
-            * self._get_coef()
-        )
+        pass
 
     def get_config(self):
         config = {
@@ -282,24 +246,10 @@ class ScaledGlobalL2NormPooling2D(keraslayers.GlobalAveragePooling2D, LipschitzL
 
     @staticmethod
     def _sqrt(eps_grad_sqrt):
-        @tf.custom_gradient
-        def sqrt_op(x):
-            sqrtx = tf.sqrt(x)
-
-            def grad(dy):
-                return dy / (2 * (sqrtx + eps_grad_sqrt))
-
-            return sqrtx, grad
-
-        return sqrt_op
+        pass
 
     def call(self, x):
-        return (
-            ScaledL2NormPooling2D._sqrt(self.eps_grad_sqrt)(
-                tf.reduce_sum(tf.square(x), axis=self.axes)
-            )
-            * self._get_coef()
-        )
+        pass
 
     def get_config(self):
         config = {
@@ -359,7 +309,7 @@ class ScaledGlobalAveragePooling2D(keraslayers.GlobalAveragePooling2D, Lipschitz
         return lip_coef
 
     def call(self, x):
-        return super(ScaledGlobalAveragePooling2D, self).call(x) * self._get_coef()
+        pass
 
     def get_config(self):
         config = {
@@ -400,28 +350,7 @@ class InvertibleDownSampling(keraslayers.Layer):
         self.data_format = data_format
 
     def call(self, inputs):
-        if self.data_format == "channels_last":
-            return tf.concat(
-                [
-                    inputs[
-                        :, i :: self.pool_size[0], j :: self.pool_size[1], :
-                    ]  # for now we handle only channels last
-                    for i in range(self.pool_size[0])
-                    for j in range(self.pool_size[1])
-                ],
-                axis=-1,
-            )
-        else:
-            return tf.concat(
-                [
-                    inputs[
-                        :, :, i :: self.pool_size[0], j :: self.pool_size[1]
-                    ]  # for now we handle only channels last
-                    for i in range(self.pool_size[0])
-                    for j in range(self.pool_size[1])
-                ],
-                axis=1,
-            )
+        pass
 
     def get_config(self):
         config = {
@@ -464,39 +393,7 @@ class InvertibleUpSampling(keraslayers.Layer):
         self.data_format = data_format
 
     def call(self, inputs):
-        if self.data_format == "channels_first":
-            # convert to channels_first
-            inputs = tf.transpose(inputs, [0, 2, 3, 1])
-        # from shape (bs, w, h, c*pw*ph) to (bs, w, h, pw, ph, c)
-        input_shape = tf.shape(inputs)
-        w, h, c_in = input_shape[1], input_shape[2], input_shape[3]
-        pw, ph = self.pool_size
-        c = c_in // (pw * ph)
-        inputs = tf.reshape(inputs, (-1, w, h, pw, ph, c))
-        inputs = tf.transpose(
-            tf.reshape(
-                tf.transpose(
-                    inputs, [0, 5, 2, 4, 1, 3]
-                ),  # (bs, w, h, pw, ph, c) -> (bs, c, w, pw, h, ph)
-                (-1, c, w, pw, h * ph),
-            ),  # (bs, c, w, pw, h, ph) -> (bs, c, w, pw, h*ph) merge last axes
-            [
-                0,
-                1,
-                4,
-                2,
-                3,
-            ],  # (bs, c, w, pw, h*ph) -> (bs, c, h*ph, w, pw)
-            # put each axis back in place
-        )
-        inputs = tf.reshape(
-            inputs, (-1, c, h * ph, w * pw)
-        )  # (bs, c, h*ph, w, pw) -> (bs, c, h*ph, w*pw)
-        if self.data_format == "channels_last":
-            inputs = tf.transpose(
-                inputs, [0, 2, 3, 1]  # (bs, c, h*ph, w*pw) -> (bs, w*pw, h*ph, c)
-            )
-        return inputs
+        pass
 
     def get_config(self):
         config = {

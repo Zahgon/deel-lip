@@ -1,11 +1,3 @@
-# Copyright IRT Antoine de Saint Exupéry et Université Paul Sabatier Toulouse III - All
-# rights reserved. DEEL is a research program operated by IVADO, IRT Saint Exupéry,
-# CRIAQ and ANITI - https://www.deel.ai/
-# =====================================================================================
-"""
-This module contains equivalents for Model and Sequential. These classes add support
-for condensation and vanilla exportation.
-"""
 import math
 from warnings import warn
 import numpy as np
@@ -66,13 +58,7 @@ class Sequential(KerasSequential, LipschitzLayer, Condensable):
         return super(Sequential, self).build(input_shape)
 
     def set_klip_factor(self, klip_factor):
-        super(Sequential, self).set_klip_factor(klip_factor)
-        nb_layers = np.sum([isinstance(layer, LipschitzLayer) for layer in self.layers])
-        for layer in self.layers:
-            if isinstance(layer, LipschitzLayer):
-                layer.set_klip_factor(math.pow(klip_factor, 1 / nb_layers))
-            elif _is_supported_1lip_layer(layer) is not True:
-                warn(_msg_not_lip.format(layer.name))
+        pass
 
     def _compute_lip_coef(self, input_shape=None):
         for layer in self.layers:
@@ -114,14 +100,6 @@ class Sequential(KerasSequential, LipschitzLayer, Condensable):
 
 @register_keras_serializable("deel-lip", "Model")
 class Model(KerasModel):
-    """
-    Equivalent of keras.Model but support condensation and vanilla exportation.
-
-    Warning:
-         As lipschitz constant are multiplicative along layer, the Model class
-         cannot set a global Lipschitz constant (problem with branching inside a
-         model).
-    """
 
     def condense(self):
         """
@@ -162,12 +140,6 @@ def vanillaModel(model):
     """
 
     def _replace_condensable_layer(layer):
-        # Return a vanilla layer if Condensable, else return a copy of the layer
-        if isinstance(layer, Condensable):
-            return layer.vanilla_export()
-        new_layer = layer.__class__.from_config(layer.get_config())
-        new_layer.build(layer.input_shape)
-        new_layer.set_weights(layer.get_weights())
-        return new_layer
+        pass
 
     return clone_model(model, clone_function=_replace_condensable_layer)
